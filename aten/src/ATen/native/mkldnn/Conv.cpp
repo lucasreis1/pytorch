@@ -1209,6 +1209,21 @@ TORCH_LIBRARY_IMPL(mkldnn, Meta, m) {
       TORCH_SELECTIVE_NAME("mkldnn::_convolution_transpose_pointwise"),
       TORCH_FN(mkldnn_convolution_transpose_pointwise_meta));
 }
+
+static void mkldnn_register_quant_params(std::string name, double scale, int64_t zp, std::vector<double> w_scales) {
+  std::vector<float> f_scales(w_scales.begin(), w_scales.end());
+
+  QuantRegistry::get().register_layer(name, (float)scale, (int)zp, f_scales);
+}
+
+static void mkldnn_set_layer_id(std::string name) {
+  ideep::g_current_layer_id = name;
+}
+
+TORCH_LIBRARY_FRAGMENT(mkldnn, m) {
+  m.def("register_quant_params(str name, float scale, int zp, float[] w_scales) -> ()", &mkldnn_register_quant_params);
+  m.def("set_layer_id(str name) -> ()", &mkldnn_set_layer_id);
+}
 }  // namespace at::native
 
 #endif
